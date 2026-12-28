@@ -2,6 +2,7 @@
 _TARGET_VERSION_GE_13_0 = $(call __simplify,_TARGET_VERSION_GE_13_0,$(call __vercmp,$(_THEOS_TARGET_SDK_VERSION),ge,13.0))
 _TARGET_VERSION_GE_12_1 = $(call __simplify,_TARGET_VERSION_GE_12_1,$(call __vercmp,$(_THEOS_TARGET_SDK_VERSION),ge,12.1))
 _TARGET_VERSION_GE_12_0 = $(call __simplify,_TARGET_VERSION_GE_12_0,$(call __vercmp,$(_THEOS_TARGET_SDK_VERSION),ge,12.0))
+_TARGET_VERSION_GE_11_0 = $(call __simplify,_TARGET_VERSION_GE_11_0,$(call __vercmp,$(_THEOS_TARGET_SDK_VERSION),ge,11.0))
 _TARGET_VERSION_GE_10_0 = $(call __simplify,_TARGET_VERSION_GE_10_0,$(call __vercmp,$(_THEOS_TARGET_SDK_VERSION),ge,10.0))
 _TARGET_VERSION_GE_8_4 = $(call __simplify,_TARGET_VERSION_GE_8_4,$(call __vercmp,$(_THEOS_TARGET_SDK_VERSION),ge,8.4))
 _TARGET_VERSION_GE_7_0 = $(call __simplify,_TARGET_VERSION_GE_7_0,$(call __vercmp,$(_THEOS_TARGET_SDK_VERSION),ge,7.0))
@@ -32,6 +33,7 @@ endif
 
 _THEOS_DARWIN_STABLE_SWIFT_VERSION := 12.2
 
+_DEPLOY_VERSION_GE_15_4 = $(call __simplify,_DEPLOY_VERSION_GE_15_4,$(call __vercmp,$(_THEOS_TARGET_OS_DEPLOYMENT_VERSION),ge,15.4))
 _DEPLOY_VERSION_GE_14_0 = $(call __simplify,_DEPLOY_VERSION_GE_14_0,$(call __vercmp,$(_THEOS_TARGET_OS_DEPLOYMENT_VERSION),ge,14.0))
 _DEPLOY_VERSION_GE_11_0 = $(call __simplify,_DEPLOY_VERSION_GE_11_0,$(call __vercmp,$(_THEOS_TARGET_OS_DEPLOYMENT_VERSION),ge,11.0))
 _DEPLOY_VERSION_GE_9_0 = $(call __simplify,_DEPLOY_VERSION_GE_9_0,$(call __vercmp,$(_THEOS_TARGET_OS_DEPLOYMENT_VERSION),ge,9.0))
@@ -53,18 +55,14 @@ ifeq ($(_TARGET_VERSION_GE_12_1),1) # >= 12.1 {
 else # } else {
 	ARCHS ?= arm64
 endif # }
-else ifeq ($(_TARGET_VERSION_GE_7_0),1) # } >= 7.0 {
+else ifeq ($(_TARGET_VERSION_GE_7_0)$(_DEPLOY_VERSION_GE_5_0),11) # } >= 7.0, Deploy >= 5.0 {
 ifeq ($(_TARGET_VERSION_GE_12_1),1) # >= 12.1 {
 	ARCHS ?= armv7 arm64 arm64e
 else # } else {
 	ARCHS ?= armv7 arm64
 endif # }
 else ifeq ($(_TARGET_VERSION_GE_6_0),1) # } >= 6.0 {
-ifeq ($(_TARGET_VERSION_GE_7_0)$(_DEPLOY_VERSION_GE_5_0),11) # >= 7.0, Deploy >= 5.0 {
-	ARCHS ?= armv7 arm64
-else # } else {
 	ARCHS ?= armv7
-endif # }
 else ifeq ($(_TARGET_VERSION_GE_3_0),1) # } >= 3.0 {
 	ARCHS ?= armv6 armv7
 else # } < 3.0 {
@@ -115,5 +113,16 @@ endif
 ifeq ($(_TARGET_VERSION_GE_10_0),1)
 ifeq ($(_DEPLOY_VERSION_GE_9_0),)
 LEGACYFLAGS := $(LEGACYFLAGS) -Xlinker -no_data_const
+endif
+endif
+
+# ObjC class_ro pointer authentication was introduced in iOS 15.4 (Xcode 13.3 / Apple Clang 13.1.6).
+# Explicitly disable it when deploying to earlier iOS versions on arm64e.
+ifeq ($(THEOS_PLATFORM_NAME)-$(THEOS_CURRENT_ARCH),macosx-arm64e)
+ifneq ($(_DEPLOY_VERSION_GE_15_4),1)
+_TARGET_CC_VERSION_GE_1316 := $(call __vercmp,$(_THEOS_TARGET_CC_VERSION),ge,13.1.6)
+ifeq ($(_TARGET_CC_VERSION_GE_1316),1)
+	_THEOS_TARGET_CC_CFLAGS += -fno-ptrauth-objc-class-ro
+endif
 endif
 endif

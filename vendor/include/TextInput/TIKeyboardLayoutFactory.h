@@ -1,4 +1,6 @@
-#import <UIKit/UIKBTree.h>
+#import <Foundation/Foundation.h>
+
+@class UIKBTree;
 
 @interface TIKeyboardLayoutFactory : NSObject {
     void *_layoutsLibraryHandle;

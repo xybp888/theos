@@ -278,6 +278,7 @@ foreach my $line (@lines) {
 
 			my $classname = $1;
 			my $superclassname = $2;
+			fileError($lineno, "%subclass $classname must be declared before it is used as a superclass or hooked") if defined($currentGroup->getClassNamed($classname));
 			my $superclass = $currentGroup->addClassNamed($superclassname);
 			$superclass->required(1);
 			$currentClass = Subclass->new();
@@ -568,13 +569,13 @@ foreach my $line (@lines) {
 			# %ctor
 			fileError($lineno, "%ctor does not make sense inside a block") if($directiveDepth >= 1);
 			nestingMustNotContain($lineno, "%ctor", \@nestingstack, "hook", "subclass");
-			my $replacement = "static __attribute__((constructor)) void _logosLocalCtor_".substr(md5_hex($`.$lineno.$'), 0, 8)."(int __unused argc, char __unused **argv, char __unused **envp)";
+			my $replacement = "static __attribute__((constructor)) void _logosLocalCtor_".substr(md5_hex($`.$lineno.$'), 0, 8)."(int __attribute__((__unused__)) argc, char __attribute__((__unused__)) **argv, char __attribute__((__unused__)) **envp)";
 			patchHere($replacement);
 		} elsif($line =~ /\G%dtor\b/gc) {
 			# %dtor
 			fileError($lineno, "%dtor does not make sense inside a block") if($directiveDepth >= 1);
 			nestingMustNotContain($lineno, "%dtor", \@nestingstack, "hook", "subclass");
-			my $replacement = "static __attribute__((destructor)) void _logosLocalDtor_".substr(md5_hex($`.$lineno.$'), 0, 8)."(int __unused argc, char __unused **argv, char __unused **envp)";
+			my $replacement = "static __attribute__((destructor)) void _logosLocalDtor_".substr(md5_hex($`.$lineno.$'), 0, 8)."(int __attribute__((__unused__)) argc, char __attribute__((__unused__)) **argv, char __attribute__((__unused__)) **envp)";
 			patchHere($replacement);
 		} elsif($line =~ /\G%init\b/gc) {
 			# %init, with optional following parens

@@ -84,8 +84,8 @@ TARGET_SWIFTC ?= $(call __target_simplify,TARGET_SWIFTC,$(call __invocation_swif
 
 ifeq ($(_THEOS_PLATFORM_HAS_XCODE),$(_THEOS_TRUE))
 ifeq ($(TARGET_CC),)
-before-all::
-	$(ERROR_BEGIN)"Could not find a compiler via xcrun. You may need to agree to the Xcode license. Run 'sudo xcodebuild -license accept' then try again."$(ERROR_END)
+before-all before-$(THEOS_CURRENT_INSTANCE)-all::
+	$(ERROR_BEGIN)"Could not find a compiler via xcrun using THEOS_PLATFORM_SDK_ROOT=$(THEOS_PLATFORM_SDK_ROOT). Check that it points to an installed Xcode, or run 'sudo xcodebuild -license accept' and try again."$(ERROR_END)
 endif
 endif
 
@@ -104,12 +104,12 @@ ifeq ($(TARGET_DSYMUTIL),)
 	endif
 endif
 
-_THEOS_TARGET_CC_VERSION = $(shell $(TARGET_CC) -dumpversion)
+_THEOS_TARGET_CC_VERSION = $(if $(TARGET_CC),$(shell $(TARGET_CC) -dumpversion))
 
 # A version specified as a target argument overrides all previous definitions.
 _SDKVERSION := $(or $(__THEOS_TARGET_ARG_$(word 1,$(_THEOS_TARGET_ARG_ORDER))),$(SDKVERSION_$(THEOS_CURRENT_ARCH)),$(SDKVERSION))
 _THEOS_TARGET_SDK_VERSION := $(or $(_SDKVERSION),latest)
-_THEOS_TARGET_INCLUDE_SDK_VERSION := $(or $(INCLUDE_SDKVERSION),$(INCLUDE_SDKVERSION_$(THEOS_CURRENT_ARCH)),same)
+_THEOS_TARGET_INCLUDE_SDK_VERSION := $(or $(INCLUDE_SDKVERSION_$(THEOS_CURRENT_ARCH)),$(INCLUDE_SDKVERSION),same)
 
 _UNSORTED_SDKS := $(patsubst $(THEOS_SDKS_PATH)/$(_THEOS_TARGET_PLATFORM_SDK_NAME)%.sdk,%,$(wildcard $(THEOS_SDKS_PATH)/$(_THEOS_TARGET_PLATFORM_SDK_NAME)*.sdk))
 
